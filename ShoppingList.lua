@@ -705,9 +705,18 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2)
             DB()
             BuildFrame()
             hooksecurefunc("HandleModifiedItemClick", SL.OnModifiedItemClick)
+            SL.hooked = HandleModifiedItemClick            -- the wrapper we expect to find in the global slot
             if IsAddOnLoaded("Blizzard_TradeSkillUI") then AttachToTradeSkill() end
         elseif arg1 == "Blizzard_TradeSkillUI" then
             AttachToTradeSkill()
+        end
+        -- 1.1.1: a hook on a FrameXML global is not for life. Blizzard_GuildBankUI.xml includes
+        -- FrameXML\ItemButtonTemplate.xml, so the first guild-bank open of a session re-runs
+        -- ItemButtonTemplate.lua and redefines HandleModifiedItemClick, silently dropping every
+        -- hook on it. Re-check at every addon load; re-hook whenever the slot no longer holds ours.
+        if SL.hooked and HandleModifiedItemClick ~= SL.hooked then
+            hooksecurefunc("HandleModifiedItemClick", SL.OnModifiedItemClick)
+            SL.hooked = HandleModifiedItemClick
         end
     elseif event == "PLAYER_LOGIN" then
         if DB().shown then frame:Show() end
@@ -733,5 +742,10 @@ SLASH_SHOPPINGLIST1 = "/shop"
 SLASH_SHOPPINGLIST2 = "/shoppinglist"
 SlashCmdList.SHOPPINGLIST = function(msg)
     msg = (msg or ""):lower()
-    if msg == "clear" then SL.Clear() else SL.Toggle() end
+    if msg == "clear" then SL.Clear()
+    elseif msg == "debug" then
+        local f = TradeSkillFrame
+        print("Shopping List: hook alive " .. tostring(HandleModifiedItemClick == SL.hooked) .. ", trade-skill window "
+              .. tostring(f and f:IsVisible() or false) .. ", items " .. #DB().items)
+    else SL.Toggle() end
 end

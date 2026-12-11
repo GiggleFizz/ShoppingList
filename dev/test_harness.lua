@@ -92,7 +92,9 @@ UIParent = Region(); UIParent.name = "UIParent"
 GameTooltip = CreateFrame("GameTooltip", "GameTooltip")
 UISpecialFrames = {}
 function tinsert(t, v) t[#t + 1] = v end
-function hooksecurefunc(name, fn) HARNESS.hooks[name] = fn end
+function HandleModifiedItemClick() end   -- FrameXML ItemButtonTemplate.lua defines this; Blizzard_GuildBankUI re-defines it
+HARNESS.hookCount = {}
+function hooksecurefunc(name, fn) HARNESS.hooks[name] = fn; HARNESS.hookCount[name] = (HARNESS.hookCount[name] or 0) + 1 end
 function IsAddOnLoaded(n) return HARNESS.loaded and HARNESS.loaded[n] end
 function UnitName() return HARNESS.me or "Claude" end
 function GetItemQualityColor(q) return 1, 1, 1 end
@@ -509,6 +511,18 @@ local tl = table.concat(GameTooltip.lines or {}, "|")
 check("S20 tooltip: count + the three actions", GameTooltip.text == "Shopping List" and tl:find("2 items queued", 1, true) and tl:find("Left%-click") and tl:find("Right%-click") and tl:find("Drag"), tl)
 ShoppingListMinimapButton.scripts.OnLeave(ShoppingListMinimapButton)
 check("S20 tooltip hidden on leave", not GameTooltip:IsShown())
+SL.Clear()
+
+-- S21 (1.1.1) the guild bank re-sources ItemButtonTemplate.lua and redefines HandleModifiedItemClick
+SL.Clear(); modifier = "CHATLINK"; HARNESS.chatActive = nil; TradeSkillFrame:Show()
+local hooksBefore = HARNESS.hookCount.HandleModifiedItemClick
+fire("ADDON_LOADED", "Blizzard_AuctionUI")
+check("S21 addon load with the global unchanged: no second hook", HARNESS.hookCount.HandleModifiedItemClick == hooksBefore, tostring(HARNESS.hookCount.HandleModifiedItemClick))
+HandleModifiedItemClick = function() end            -- what Blizzard_GuildBankUI's include does
+fire("ADDON_LOADED", "Blizzard_GuildBankUI")
+check("S21 global redefined: re-hooked once", HARNESS.hookCount.HandleModifiedItemClick == hooksBefore + 1 and SL.hooked == HandleModifiedItemClick, tostring(HARNESS.hookCount.HandleModifiedItemClick))
+HARNESS.hooks.HandleModifiedItemClick(link)
+check("S21 shift-click adds after the re-hook", #SL.DB().items == 1 and SL.DB().items[1].id == SL.ItemForSpell(10001), tostring(#SL.DB().items))
 SL.Clear()
 
 io.stderr:write(string.format("Shopping List harness: %d passed, %d failed\n", passed, failed))

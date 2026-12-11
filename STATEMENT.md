@@ -25,3 +25,5 @@ one lives in a re-sourced file (sweep 2026-12-12 00:0x).
 | F1 | field: fresh login, shift-click adds; open the guild bank; shift-click adds again; `/shop debug` says hook alive true | PASS |
 | F2 | field: `/reload` with the guild bank already loaded; shift-click adds | PASS |
 | P1 | provenance: client == repo (3/3 cmp), tag v1.1.1 pushed to GiggleFizz/ShoppingList | done |
+
+**RESULTS 2026-12-12:** H1–H3 PASS (harness 125/125), F1 PASS, F2 PASS (his, 00:3x), P1 done (47a08aa, v1.1.1). CLOSED.
